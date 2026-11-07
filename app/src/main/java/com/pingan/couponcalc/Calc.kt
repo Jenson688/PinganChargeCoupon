@@ -57,6 +57,15 @@ object Calc {
         return coupon.off * pmax / coupon.full
     }
 
+    /**
+     * 第三列：用券对应的充电度数 = 满 M ÷ 全天最高价（能量等价折算的基准电量）。
+     * 即：充这么多度时表显金额等于第一列门槛，减 N 后按券后单价正好等于第二列。
+     */
+    fun couponKwh(coupon: Coupon, pmax: Double): Double {
+        if (pmax <= 0.0 || coupon.full <= 0.0) return 0.0
+        return coupon.full / pmax
+    }
+
     /** 当前时刻所在时段（按手机时钟） */
     fun currentPeriod(periods: List<TimePeriod>, minOfDay: Int): TimePeriod? =
         periods.firstOrNull { it.contains(minOfDay) }

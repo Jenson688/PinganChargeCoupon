@@ -501,9 +501,10 @@ class OverlayService : Service() {
         headBg.setColor(0xFFF5F5F5.toInt())
         headBg.cornerRadius = dp(6).toFloat()
         tableHead.background = headBg
-        tableHead.addView(headCell("时段", 0.36f, Gravity.START))
-        tableHead.addView(headCell("满 X 元可用", 0.32f, Gravity.CENTER))
-        tableHead.addView(headCell("券后 元/度", 0.32f, Gravity.END))
+        tableHead.addView(headCell("时段", 0.34f, Gravity.START))
+        tableHead.addView(headCell("满 X 元可用", 0.26f, Gravity.CENTER))
+        tableHead.addView(headCell("券后 元/度", 0.22f, Gravity.END))
+        tableHead.addView(headCell("充电度数", 0.18f, Gravity.END))
         root.addView(tableHead)
 
         // 表体（可滚动）
@@ -614,14 +615,16 @@ class OverlayService : Service() {
         val t = Calc.threshold(active, pmax, current.price)
         val e = Calc.effectivePrice(active, pmax, current.price)
         val eText = if (e < 0) "0.0000（券额超该时段电费）" else Calc.fmt(e, 4)
+        val kwh = Calc.couponKwh(active, pmax)
         bannerText.text =
             "当前 ${current.label} · 原价 ${Calc.fmt(current.price, 4)} 元/度\n" +
-                "「${active.name}」→ 满 ${Calc.fmt(t, 2)} 元可用，券后 $eText 元/度"
+                "「${active.name}」→ 充约 ${Calc.fmt(kwh, 2)} 度（表显 ${Calc.fmt(t, 2)} 元），券后 $eText 元/度"
         renderTable(active, pmax, current)
     }
 
     private fun renderTable(coupon: Coupon, pmax: Double, current: TimePeriod) {
         tableContainer.removeAllViews()
+        val kwh = Calc.couponKwh(coupon, pmax)
         periods.forEach { p ->
             val isCur = p.label == current.label
             val t = Calc.threshold(coupon, pmax, p.price)
@@ -641,7 +644,7 @@ class OverlayService : Service() {
             val col1 = LinearLayout(this)
             col1.orientation = LinearLayout.VERTICAL
             col1.layoutParams =
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.36f)
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.34f)
             val p1 = TextView(this)
             p1.text = (if (isCur) "▸ " else "") + p.label
             p1.textSize = 12f
@@ -657,11 +660,11 @@ class OverlayService : Service() {
 
             val col2 = TextView(this)
             col2.text = "满 ${Calc.fmt(t, 2)} 可用"
-            col2.textSize = 12f
+            col2.textSize = 11f
             col2.setTextColor(0xFF333333.toInt())
             col2.gravity = Gravity.CENTER
             col2.layoutParams =
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.32f)
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.26f)
             row.addView(col2)
 
             val col3 = TextView(this)
@@ -671,8 +674,17 @@ class OverlayService : Service() {
             col3.setTextColor(0xFFF25C26.toInt())
             col3.gravity = Gravity.END
             col3.layoutParams =
-                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.32f)
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.22f)
             row.addView(col3)
+
+            val col4 = TextView(this)
+            col4.text = "≈${Calc.fmt(kwh, 2)}"
+            col4.textSize = 12f
+            col4.setTextColor(0xFF333333.toInt())
+            col4.gravity = Gravity.END
+            col4.layoutParams =
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.18f)
+            row.addView(col4)
 
             tableContainer.addView(row)
         }
