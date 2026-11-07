@@ -439,7 +439,7 @@ class OverlayService : Service() {
             val panelH = p.height
             if (panelH <= 0) return@post
             val screenH = resources.displayMetrics.heightPixels
-            val panelTop = p.y
+            val panelTop = p.y.toInt()
             val panelBottom = panelTop + panelH
             val size = dp(52)
             val overlapY = bp.y + size > panelTop && bp.y < panelBottom
