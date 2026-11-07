@@ -66,6 +66,7 @@ class OverlayService : Service() {
 
     private lateinit var wm: WindowManager
     private var bubble: View? = null
+    private var bubbleParams: WindowManager.LayoutParams? = null
     private var panel: View? = null
 
     private var projection: MediaProjection? = null
@@ -339,6 +340,7 @@ class OverlayService : Service() {
         params.gravity = Gravity.TOP or Gravity.START
         params.x = sp.getInt("bx", dp(12))
         params.y = sp.getInt("by", dp(220))
+        bubbleParams = params
         attachDrag(frame, params, "bx", "by") { togglePanel() }
         try {
             wm.addView(frame, params)
@@ -409,7 +411,43 @@ class OverlayService : Service() {
         panel?.visibility = if (panelShown) View.VISIBLE else View.GONE
         if (panelShown) {
             renderPanel()
-            if (periods.isEmpty()) requestCapture()
+            // 面板后加入窗口栈会盖住悬浮球：重新挂一次悬浮球保证它始终在最上层
+            bringBubbleToFront()
+            // 面板与悬浮球重叠时把悬浮球挪到面板下方，避免界面挡住球
+            moveBubbleBelowPanelIfNeeded()
+            // 每次展开面板都重新识别当前屏幕，拿到最新优惠信息
+            requestCapture()
+        }
+    }
+
+    /** 把悬浮球重新挂到窗口栈顶，保证面板展开时悬浮球仍在最上层 */
+    private fun bringBubbleToFront() {
+        val b = bubble ?: return
+        val bp = bubbleParams ?: return
+        try {
+            wm.removeView(b)
+            wm.addView(b, bp)
+        } catch (e: Exception) { }
+    }
+
+    /** 面板展开后，若悬浮球落在面板纵向范围内，把它移到面板下方 */
+    private fun moveBubbleBelowPanelIfNeeded() {
+        val b = bubble ?: return
+        val p = panel ?: return
+        val bp = bubbleParams ?: return
+        p.post {
+            val panelH = p.height
+            if (panelH <= 0) return@post
+            val screenH = resources.displayMetrics.heightPixels
+            val panelTop = p.y
+            val panelBottom = panelTop + panelH
+            val size = dp(52)
+            val overlapY = bp.y + size > panelTop && bp.y < panelBottom
+            if (!overlapY) return@post
+            bp.y = (panelBottom + dp(10)).coerceAtMost(screenH - size - dp(10))
+            try { wm.updateViewLayout(b, bp) } catch (e: Exception) { }
+            getSharedPreferences("overlay_ui", Context.MODE_PRIVATE)
+                .edit().putInt("bx", bp.x).putInt("by", bp.y).apply()
         }
     }
 
